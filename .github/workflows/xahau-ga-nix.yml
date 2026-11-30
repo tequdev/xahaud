@@ -97,6 +97,15 @@ jobs:
       contents: read
     container:
       image: ubuntu:24.04
+      # The unit tests open about 380,000 loopback TCP connections. Docker's
+      # embedded DNS puts NAT rules in the container's network namespace, so
+      # each of them gets a connection tracking entry, and a closed one stays
+      # for 120 seconds. At full speed the table reaches nf_conntrack_max
+      # about a minute into the tests, and new connections are dropped until
+      # entries expire. Expire closed connections after 5 seconds instead.
+      options: >-
+        --sysctl net.netfilter.nf_conntrack_tcp_timeout_time_wait=5
+        --sysctl net.netfilter.nf_conntrack_tcp_timeout_close=5
       volumes:
         - /home/runner/.conan-cache:/.conan-cache
         - /home/runner/.ccache-cache:/github/home/.ccache-cache
